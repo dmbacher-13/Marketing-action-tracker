@@ -323,19 +323,124 @@ let sortCol = 'due';
 let sortDir = 1;
 let hideBacher = false;
 
-const STORAGE_KEY = 'mktg_actions_v3';
+const API = 'https://script.google.com/macros/s/AKfycbwEDx92LPWulZaD-9t8vBJaMLIvwqIbfTDijEjHIyPrV9Q3w1PbM32ZXlBTm6Na-Upm/exec';
 
-function load() {
+function showStatus(msg, isError) {
+  let el = document.getElementById('sync-status');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sync-status';
+    el.style.cssText = 'position:fixed;bottom:16px;right:16px;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:500;z-index:999;transition:opacity 0.4s;font-family:inherit;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.background = isError ? '#FCEBEB' : '#EAF3DE';
+  el.style.color = isError ? '#A32D2D' : '#3B6D11';
+  el.style.opacity = '1';
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => { el.style.opacity = '0'; }, 3000);
+}
+
+async function apiCall(params) {
+  const url = API + '?' + new URLSearchParams(params).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Network error');
+  return res.json();
+}
+
+async function load() {
+  showStatus('Loading actions…');
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) { actions = JSON.parse(raw); }
-    else { actions = JSON.parse(JSON.stringify(SEED_DATA)); save(); }
-  } catch(e) { actions = JSON.parse(JSON.stringify(SEED_DATA)); }
+    const data = await apiCall({ action: 'getAll' });
+    if (Array.isArray(data) && data.length > 0) {
+      actions = data.map(r => ({
+        ...r,
+        id: Number(r.id),
+        readiness: Number(r.readiness) || 0
+      }));
+      showStatus('Loaded ' + actions.length + ' actions');
+    } else {
+      // Sheet is empty — seed it with initial data
+      showStatus('Seeding initial data…');
+      actions = JSON.parse(JSON.stringify(SEED_DATA));
+      await seedSheet();
+      showStatus('Ready — ' + actions.length + ' actions loaded');
+    }
+  } catch(e) {
+    showStatus('Could not reach Google Sheets — showing local data', true);
+    actions = JSON.parse(JSON.stringify(SEED_DATA));
+  }
+  render();
 }
 
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(actions)); } catch(e) {}
+async function seedSheet() {
+  for (const a of actions) {
+    await apiCall({ action: 'save', record: JSON.stringify(a) });
+  }
 }
+
+async function saveAction() {
+  const action = document.getElementById('f-action').value.trim();
+  if (!action) { alert('Action description is required.'); return; }
+  const obj = {
+    action,
+    owner: document.getElementById('f-owner').value.trim() || 'Unassigned',
+    assigner: document.getElementById('f-assigner').value.trim(),
+    priority: document.getElementById('f-priority').value,
+    due: document.getElementById('f-due').value || 'Open',
+    status: document.getElementById('f-status').value,
+    readiness: parseInt(document.getElementById('f-readiness').value),
+    notes: document.getElementById('f-notes').value.trim(),
+  };
+
+  let record;
+  if (editId) {
+    const idx = actions.findIndex(a => a.id === editId);
+    record = { ...actions[idx], ...obj };
+    actions[idx] = record;
+  } else {
+    const maxId = actions.reduce((m, a) => Math.max(m, Number(a.id)), 0);
+    record = { id: maxId + 1, ...obj };
+    actions.push(record);
+  }
+
+  closeModal();
+  render();
+  showStatus('Saving…');
+  try {
+    await apiCall({ action: 'save', record: JSON.stringify(record) });
+    showStatus('Saved ✓');
+  } catch(e) {
+    showStatus('Save failed — check connection', true);
+  }
+}
+
+async function deleteAction(id) {
+  if (!confirm('Delete this action?')) return;
+  actions = actions.filter(a => a.id !== id);
+  render();
+  showStatus('Deleting…');
+  try {
+    await apiCall({ action: 'delete', id: String(id) });
+    showStatus('Deleted ✓');
+  } catch(e) {
+    showStatus('Delete failed — check connection', true);
+  }
+}
+
+function toggleBacher() {
+  hideBacher = !hideBacher;
+  document.getElementById('bacher-track').classList.toggle('on', hideBacher);
+  render();
+}
+
+document.querySelector('.toggle-wrap').addEventListener('click', function(e) {
+  e.stopPropagation();
+  toggleBacher();
+});
+
+load();
+
 
 
 // Parse an owner string like "Jen/Kelsey" or "Marcom/Kelsie" or "Team" into individual names.
@@ -561,51 +666,8 @@ function openEditModal(id) {
 function closeModal() { document.getElementById('modal').style.display = 'none'; }
 function closeModalOutside(e) { if (e.target === document.getElementById('modal')) closeModal(); }
 
-function saveAction() {
-  const action = document.getElementById('f-action').value.trim();
-  if (!action) { alert('Action description is required.'); return; }
-  const obj = {
-    action,
-    owner: document.getElementById('f-owner').value.trim() || 'Unassigned',
-    assigner: document.getElementById('f-assigner').value.trim(),
-    priority: document.getElementById('f-priority').value,
-    due: document.getElementById('f-due').value || 'Open',
-    status: document.getElementById('f-status').value,
-    readiness: parseInt(document.getElementById('f-readiness').value),
-    notes: document.getElementById('f-notes').value.trim(),
-  };
-  if (editId) {
-    const idx = actions.findIndex(a=>a.id===editId);
-    if (idx > -1) actions[idx] = {...actions[idx], ...obj};
-  } else {
-    const maxId = actions.reduce((m,a)=>Math.max(m,a.id),0);
-    actions.push({id: maxId+1, ...obj});
-  }
-  save();
-  closeModal();
-  render();
-}
 
-function deleteAction(id) {
-  if (!confirm('Delete this action?')) return;
-  actions = actions.filter(a=>a.id!==id);
-  save();
-  render();
-}
 
-function toggleBacher() {
-  hideBacher = !hideBacher;
-  document.getElementById('bacher-track').classList.toggle('on', hideBacher);
-  render();
-}
-
-document.querySelector('.toggle-wrap').addEventListener('click', function(e) {
-  e.stopPropagation();
-  toggleBacher();
-});
-
-load();
-render();
 
 </script>
 </body>
