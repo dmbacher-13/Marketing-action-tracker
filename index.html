@@ -140,6 +140,11 @@
   .btn-cancel { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 10px 18px; font-size: 13px; font-family: inherit; cursor: pointer; color: var(--text2); }
   .btn-cancel:hover { background: var(--surface2); }
 
+  .flag-cell { width: 32px; text-align: center; }
+  .flag-attention { font-size: 16px; cursor: default; }
+  .last-updated { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); white-space: nowrap; }
+  .last-updated.stale { color: var(--amber); font-weight: 500; }
+  .last-updated.very-stale { color: var(--red); font-weight: 600; }
   .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); font-size: 14px; }
 
   .toggle-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; margin-left: auto; }
@@ -356,7 +361,9 @@ async function load() {
       actions = data.map(r => ({
         ...r,
         id: Number(r.id),
-        readiness: Number(r.readiness) || 0
+        readiness: Number(r.readiness) || 0,
+        notesHistory: r.notesHistory || '',
+        lastUpdated: r.lastUpdated || ''
       }));
       showStatus('Loaded ' + actions.length + ' actions');
     } else {
@@ -382,6 +389,10 @@ async function seedSheet() {
 async function saveAction() {
   const action = document.getElementById('f-action').value.trim();
   if (!action) { alert('Action description is required.'); return; }
+
+  const newNote = document.getElementById('f-notes').value.trim();
+  const now = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
   const obj = {
     action,
     owner: document.getElementById('f-owner').value.trim() || 'Unassigned',
@@ -390,16 +401,27 @@ async function saveAction() {
     due: document.getElementById('f-due').value || 'Open',
     status: document.getElementById('f-status').value,
     readiness: parseInt(document.getElementById('f-readiness').value),
-    notes: document.getElementById('f-notes').value.trim(),
+    notes: newNote,
+    lastUpdated: now,
   };
 
   let record;
   if (editId) {
+    const existing = actions.find(a => a.id === editId);
+    // Append to notes history if note changed
+    const prevNote = existing.notes || '';
+    let history = existing.notesHistory || '';
+    if (newNote && newNote !== prevNote) {
+      const entry = `[${now}] ${newNote}`;
+      history = history ? history + ' || ' + entry : entry;
+    }
+    obj.notesHistory = history;
+    record = { ...existing, ...obj };
     const idx = actions.findIndex(a => a.id === editId);
-    record = { ...actions[idx], ...obj };
     actions[idx] = record;
   } else {
     const maxId = actions.reduce((m, a) => Math.max(m, Number(a.id)), 0);
+    obj.notesHistory = newNote ? `[${now}] ${newNote}` : '';
     record = { id: maxId + 1, ...obj };
     actions.push(record);
   }
@@ -416,7 +438,9 @@ async function saveAction() {
 }
 
 async function deleteAction(id) {
-  if (!confirm('Delete this action?')) return;
+  const pin = prompt('Enter PIN to delete:');
+  if (pin !== DELETE_PIN) { alert('Incorrect PIN — delete cancelled.'); return; }
+  if (!confirm('Delete this action permanently?')) return;
   actions = actions.filter(a => a.id !== id);
   render();
   showStatus('Deleting…');
@@ -577,9 +601,37 @@ function renderStats(filtered) {
   `;
 }
 
+const DELETE_PIN = '2026';
+
+function daysSince(dateStr) {
+  if (!dateStr) return 999;
+  const d = new Date(dateStr);
+  if (isNaN(d)) return 999;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+}
+
+function formatLastUpdated(dateStr) {
+  if (!dateStr) return '<span class="last-updated very-stale">Never</span>';
+  const days = daysSince(dateStr);
+  const d = new Date(dateStr);
+  const str = d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  if (days > 13) return `<span class="last-updated very-stale" title="${str}">${days}d ago</span>`;
+  if (days > 6)  return `<span class="last-updated stale" title="${str}">${days}d ago</span>`;
+  return `<span class="last-updated">${days === 0 ? 'Today' : days + 'd ago'}</span>`;
+}
+
+function attentionFlag(a) {
+  if (a.status === 'Complete') return '<span title="Complete" style="opacity:0.3">✓</span>';
+  const days = daysSince(a.lastUpdated);
+  if (days > 13) return '<span class="flag-attention" title="No update in ' + days + ' days — needs attention!">🔴</span>';
+  if (days > 6)  return '<span class="flag-attention" title="No update in ' + days + ' days">🟡</span>';
+  return '<span class="flag-attention" title="Recently updated">🟢</span>';
+}
+
 function renderTable(rows) {
   const sortArrow = (col) => `<span class="sort-arrow">${sortCol===col ? (sortDir===1?'↑':'↓') : '↕'}</span>`;
   const header = `<thead><tr>
+    <th class="flag-cell" title="Update status">●</th>
     <th onclick="doSort('action')" class="${sortCol==='action'?'sorted':''}">Action ${sortArrow('action')}</th>
     <th onclick="doSort('owner')" class="${sortCol==='owner'?'sorted':''}">Owner ${sortArrow('owner')}</th>
     <th onclick="doSort('assigner')" class="${sortCol==='assigner'?'sorted':''}">Assigner ${sortArrow('assigner')}</th>
@@ -587,6 +639,7 @@ function renderTable(rows) {
     <th onclick="doSort('due')" class="${sortCol==='due'?'sorted':''}">Due ${sortArrow('due')}</th>
     <th onclick="doSort('status')" class="${sortCol==='status'?'sorted':''}">Status ${sortArrow('status')}</th>
     <th onclick="doSort('readiness')" class="${sortCol==='readiness'?'sorted':''}">Progress ${sortArrow('readiness')}</th>
+    <th onclick="doSort('lastUpdated')" class="${sortCol==='lastUpdated'?'sorted':''}">Last Update ${sortArrow('lastUpdated')}</th>
     <th></th>
   </tr></thead>`;
 
@@ -594,6 +647,7 @@ function renderTable(rows) {
     const [bg, fg] = avatarColor(a.owner);
     const pct = Math.min(100, Math.max(0, +a.readiness||0));
     return `<tr onclick="openEditModal(${a.id})">
+      <td class="flag-cell">${attentionFlag(a)}</td>
       <td><div class="action-text"><div class="action-title">${a.action}</div><div class="action-note" title="${(a.notes||'').replace(/"/g,'&quot;')}">${a.notes || ''}</div></div></td>
       <td><div class="owner-chip"><span class="avatar" style="background:${bg};color:${fg}">${avatarInitials(a.owner)}</span><span>${a.owner}</span></div></td>
       <td style="color:var(--text2)">${a.assigner || ''}</td>
@@ -601,6 +655,7 @@ function renderTable(rows) {
       <td>${formatDate(a.due)}</td>
       <td><span class="badge ${statusColor(a.status)}">${a.status}</span></td>
       <td><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><span class="progress-pct">${pct}%</span></div></td>
+      <td>${formatLastUpdated(a.lastUpdated)}</td>
       <td onclick="event.stopPropagation()"><div class="row-actions">
         <button class="row-btn" onclick="openEditModal(${a.id})">Edit</button>
         <button class="row-btn delete" onclick="deleteAction(${a.id})">Del</button>
@@ -608,7 +663,7 @@ function renderTable(rows) {
     </tr>`;
   };
 
-  if (rows.length === 0) return `<table>${header}<tbody><tr><td colspan="8"><div class="empty-state">No actions match your filters.</div></td></tr></tbody></table>`;
+  if (rows.length === 0) return `<table>${header}<tbody><tr><td colspan="10"><div class="empty-state">No actions match your filters.</div></td></tr></tbody></table>`;
 
   return `<table>${header}<tbody>${sorted(rows).map(rowHtml).join('')}</tbody></table>`;
 }
