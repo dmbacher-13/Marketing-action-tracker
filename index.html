@@ -54,14 +54,49 @@
   .header-logo img { height: 72px; width: auto; display: block; }
   .header-right-fill { background: #1a1a18; width: 120px; flex-shrink: 0; }
 
-  /* Stats bar */
-  .stats-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
-  .stats-inner { max-width: 1200px; margin: 0 auto; padding: 16px 32px; display: flex; gap: 0; }
-  .stat { flex: 1; padding: 8px 20px; border-right: 1px solid var(--border); }
-  .stat:first-child { padding-left: 0; }
-  .stat:last-child { border-right: none; }
-  .stat-num { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; font-family: 'DM Mono', monospace; }
-  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); margin-top: 2px; }
+  /* Stats scorecard */
+  .stats-bar { background: #f0efe9; border-bottom: 1px solid var(--border); }
+  .stats-inner { max-width: 1400px; margin: 0 auto; padding: 16px 32px; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 12px; }
+  .sc-card { background: #fff; border-radius: 12px; padding: 14px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0.5px solid var(--border); }
+  .sc-ring-wrap { position: relative; width: 68px; height: 68px; }
+  .sc-ring-wrap svg { width: 68px; height: 68px; }
+  .sc-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .sc-num { font-size: 19px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .sc-denom { font-size: 9px; color: var(--text3); margin-top: 1px; }
+  .sc-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text2); text-align: center; }
+  .sc-trend { font-size: 11px; display: flex; align-items: center; gap: 3px; }
+  .sc-gauge-wrap { position: relative; width: 84px; height: 50px; }
+
+  /* Strategic Priority Panel */
+  .strat-panel { max-width: 1400px; margin: 0 auto; padding: 0 32px; }
+  .strat-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 0; user-select: none; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text2); border-bottom: 1px solid var(--border); }
+  .strat-toggle:hover { color: var(--accent); }
+  .strat-toggle-icon { font-size: 16px; font-weight: 700; color: var(--accent); transition: transform 0.2s; }
+  .strat-toggle-icon.open { transform: rotate(45deg); }
+  .strat-body { display: none; padding: 16px 0 8px; }
+  .strat-body.open { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .strat-card { border-radius: 10px; padding: 14px; border-left: 4px solid; }
+  .strat-card-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .strat-card-body { font-size: 11px; line-height: 1.5; color: var(--text2); }
+  .strat-card-kpis { margin-top: 8px; font-size: 10px; color: var(--text3); }
+  .strat-card-kpis strong { color: var(--text2); }
+
+  /* Strategy badge in table */
+  .strat-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+  .strat-DG   { background:#E6F1FB; color:#185FA5; }
+  .strat-BM   { background:#E1F5EE; color:#0F6E56; }
+  .strat-PA   { background:#EEEDFE; color:#534AB7; }
+  .strat-CO   { background:#FAEEDA; color:#854F0B; }
+  .strat-PC   { background:#EAF3DE; color:#3B6D11; }
+  .strat-none { background:#F0EFE9; color:#888780; }
+
+  /* Strategy distribution bar in scorecard */
+  .strat-dist { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }
+  .strat-bar-row { display: flex; align-items: center; gap: 5px; }
+  .strat-bar-label { font-size: 9px; width: 56px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strat-bar-track { flex: 1; height: 6px; background: #EDEDEA; border-radius: 4px; overflow: hidden; }
+  .strat-bar-fill  { height: 100%; border-radius: 4px; transition: width 0.4s; }
+  .strat-bar-count { font-size: 9px; font-family: 'DM Mono', monospace; color: var(--text3); min-width: 14px; text-align: right; }
 
   /* Filters */
   .filters-bar { max-width: 1200px; margin: 0 auto; padding: 20px 32px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -188,6 +223,40 @@
   <div class="stats-inner" id="stats-bar"></div>
 </div>
 
+<div class="strat-panel">
+  <div class="strat-toggle" onclick="toggleStratPanel()">
+    <span class="strat-toggle-icon" id="strat-icon">+</span>
+    <span>5 Strategic Priorities — click to expand reference</span>
+  </div>
+  <div class="strat-body" id="strat-body">
+    <div class="strat-card" style="background:#EBF4FE;border-color:#185FA5">
+      <div class="strat-card-title" style="color:#185FA5">🚀 Demand Generation</div>
+      <div class="strat-card-body">Ignite demand &amp; revenue growth through 360 full-funnel lifecycle marketing — acquisition → conversion → retention → expansion.</div>
+      <div class="strat-card-kpis"><strong>KPIs:</strong> Pipeline influenced, MQL→SQL conversion, D2C/B2B/Parts revenue, marketing-sourced pipeline +10% closed won.</div>
+    </div>
+    <div class="strat-card" style="background:#E1F5EE;border-color:#0F6E56">
+      <div class="strat-card-title" style="color:#0F6E56">🤝 Brand Momentum</div>
+      <div class="strat-card-body">Accelerate brand via partnerships, experiences, ABM, and key account activation. Drive measurable commercial outcomes from every engagement.</div>
+      <div class="strat-card-kpis"><strong>KPIs:</strong> ABM pipeline &amp; revenue, ABM engagement 5%+, partnership-driven pipeline, experience ROI by region.</div>
+    </div>
+    <div class="strat-card" style="background:#EEEDFE;border-color:#534AB7">
+      <div class="strat-card-title" style="color:#534AB7">⚡ Platform Acceleration</div>
+      <div class="strat-card-body">Scale AI, optimize media investment, and modernize MarTech. Maximize ROI and personalization. Parts platform launch EOY 2026.</div>
+      <div class="strat-card-kpis"><strong>KPIs:</strong> Working vs non-working spend %, paid media 7x ROAS, AI adoption, attribution accuracy.</div>
+    </div>
+    <div class="strat-card" style="background:#FEF4E8;border-color:#854F0B">
+      <div class="strat-card-title" style="color:#854F0B">💡 Customer Obsession</div>
+      <div class="strat-card-body">Build a customer-obsessive marketing engine. Voice of customer, brand equity, NPS, insights → product dev, GTM strategy, and sales messaging.</div>
+      <div class="strat-card-kpis"><strong>KPIs:</strong> Brand equity &amp; NPS, email +35K subs, website +15% sessions, lifecycle engagement &amp; conversion.</div>
+    </div>
+    <div class="strat-card" style="background:#EAF3DE;border-color:#3B6D11">
+      <div class="strat-card-title" style="color:#3B6D11">🌱 People / Culture</div>
+      <div class="strat-card-body">Transform the org into a high-performance, digitally fluent, locally empowered growth engine. Deliver fast wins; build AI &amp; digital fluency.</div>
+      <div class="strat-card-kpis"><strong>KPIs:</strong> Time-to-productivity, local team pipeline contribution, training adoption, employee engagement.</div>
+    </div>
+  </div>
+</div>
+
 <div class="filters-bar">
   <span class="filter-label">Filter by</span>
   <select class="filter-select" id="filter-owner" onchange="render()">
@@ -262,6 +331,17 @@
           <option>Reviewed</option>
           <option>Reworking</option>
           <option>Complete</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label class="form-label">Strategic Priority</label>
+        <select class="form-input" id="f-strategy">
+          <option value="">— Not Assigned —</option>
+          <option value="DG">🚀 Demand Generation</option>
+          <option value="BM">🤝 Brand Momentum</option>
+          <option value="PA">⚡ Platform Acceleration</option>
+          <option value="CO">💡 Customer Obsession</option>
+          <option value="PC">🌱 People / Culture</option>
         </select>
       </div>
       <div class="form-field">
@@ -362,8 +442,9 @@ async function load() {
         ...r,
         id: Number(r.id),
         readiness: Number(r.readiness) || 0,
+        due: cleanDate(r.due),
+        lastUpdated: cleanDate(r.lastUpdated) === 'Open' ? '' : cleanDate(r.lastUpdated),
         notesHistory: r.notesHistory || '',
-        lastUpdated: r.lastUpdated || ''
       }));
       showStatus('Loaded ' + actions.length + ' actions');
     } else {
@@ -398,9 +479,10 @@ async function saveAction() {
     owner: document.getElementById('f-owner').value.trim() || 'Unassigned',
     assigner: document.getElementById('f-assigner').value.trim(),
     priority: document.getElementById('f-priority').value,
-    due: document.getElementById('f-due').value || 'Open',
+    due: cleanDate(document.getElementById('f-due').value || 'Open'),
     status: document.getElementById('f-status').value,
     readiness: parseInt(document.getElementById('f-readiness').value),
+    strategy: document.getElementById('f-strategy').value,
     notes: newNote,
     lastUpdated: now,
   };
@@ -585,23 +667,135 @@ function formatDate(d) {
   return `<span class="due-date ${isOverdue ? 'due-overdue' : ''}">${str}${isOverdue ? ' ⚠' : ''}</span>`;
 }
 
+function ring(pct, color, track) {
+  const r = 26, circ = 2 * Math.PI * r;
+  const offset = circ * (1 - Math.min(1, pct));
+  return `<svg viewBox="0 0 68 68" width="68" height="68">
+    <circle cx="34" cy="34" r="${r}" fill="none" stroke="${track}" stroke-width="6"/>
+    <circle cx="34" cy="34" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+      stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+      stroke-linecap="round" transform="rotate(-90 34 34)"/>
+  </svg>`;
+}
+
 function renderStats(filtered) {
-  const total = filtered.length;
-  const inprog = filtered.filter(a=>a.status==='In Progress').length;
-  const complete = filtered.filter(a=>a.status==='Complete').length;
-  const overdue = filtered.filter(a=>a.due && a.due!=='Open' && new Date(a.due+'T00:00:00') < new Date()).length;
-  const avgPct = total ? Math.round(filtered.reduce((s,a)=>s+(+a.readiness||0),0)/total) : 0;
+  const total = actions.length;
+  const inprog   = filtered.filter(a => a.status === 'In Progress').length;
+  const complete = filtered.filter(a => a.status === 'Complete').length;
+  const overdue  = filtered.filter(a => a.due && a.due !== 'Open' && new Date(a.due + 'T00:00:00') < new Date()).length;
+  const needsAttn = filtered.filter(a => a.status !== 'Complete' && daysSince(a.lastUpdated) > 13).length;
+  const avgPct   = filtered.length ? Math.round(filtered.reduce((s,a) => s + (+a.readiness||0), 0) / filtered.length) : 0;
+  const fTotal   = filtered.length;
+
+  // gauge arc for avg progress (semicircle)
+  const gaugeLen = 113.1;
+  const gaugeOffset = gaugeLen * (1 - avgPct / 100);
+
+  // Strategy distribution
+  const stratDef = [
+    { code:'DG', label:'🚀 Demand Gen', color:'#185FA5' },
+    { code:'BM', label:'🤝 Brand Mom.', color:'#0F6E56' },
+    { code:'PA', label:'⚡ Platform',   color:'#534AB7' },
+    { code:'CO', label:'💡 Customer',   color:'#854F0B' },
+    { code:'PC', label:'🌱 People',     color:'#3B6D11' },
+    { code:'',   label:'— Unassigned',  color:'#BBBAB5' },
+  ];
+  const stratCounts = {};
+  filtered.forEach(a => { const k = a.strategy || ''; stratCounts[k] = (stratCounts[k]||0) + 1; });
+  const maxStratCount = Math.max(1, ...Object.values(stratCounts));
+  const stratBarsHtml = stratDef.map(s => {
+    const n = stratCounts[s.code] || 0;
+    if (!n) return '';
+    const pct = Math.round(n / maxStratCount * 100);
+    return `<div class="strat-bar-row">
+      <span class="strat-bar-label" title="${s.label}">${s.label}</span>
+      <div class="strat-bar-track"><div class="strat-bar-fill" style="width:${pct}%;background:${s.color}"></div></div>
+      <span class="strat-bar-count">${n}</span>
+    </div>`;
+  }).join('');
+  const assignedCount = filtered.filter(a => a.strategy).length;
+
   const el = document.getElementById('stats-bar');
   el.innerHTML = `
-    <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">Total Actions</div></div>
-    <div class="stat"><div class="stat-num" style="color:var(--blue)">${inprog}</div><div class="stat-label">In Progress</div></div>
-    <div class="stat"><div class="stat-num" style="color:var(--green)">${complete}</div><div class="stat-label">Complete</div></div>
-    <div class="stat"><div class="stat-num" style="color:var(--red)">${overdue}</div><div class="stat-label">Overdue</div></div>
-    <div class="stat"><div class="stat-num">${avgPct}%</div><div class="stat-label">Avg Progress</div></div>
+    <div class="sc-card">
+      <div class="sc-ring-wrap">
+        ${ring(1, '#5F5E5A', '#D3D1C7')}
+        <div class="sc-center"><span class="sc-num" style="color:#2C2C2A">${fTotal}</span><span class="sc-denom">actions</span></div>
+      </div>
+      <div class="sc-label">Total</div>
+      <div class="sc-trend" style="color:#888780">&#x25CB; 2026</div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-ring-wrap">
+        ${ring(inprog/fTotal||0, '#D4A017', '#FAE7A0')}
+        <div class="sc-center"><span class="sc-num" style="color:#9A6E00">${inprog}</span><span class="sc-denom">of ${fTotal}</span></div>
+      </div>
+      <div class="sc-label">In Progress</div>
+      <div class="sc-trend" style="color:#9A6E00">&#9654; ${fTotal ? Math.round(inprog/fTotal*100) : 0}%</div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-ring-wrap">
+        ${ring(complete/fTotal||0, '#3B6D11', '#C0DD97')}
+        <div class="sc-center"><span class="sc-num" style="color:#3B6D11">${complete}</span><span class="sc-denom">of ${fTotal}</span></div>
+      </div>
+      <div class="sc-label">Complete</div>
+      <div class="sc-trend" style="color:#3B6D11">&#10003; ${fTotal ? Math.round(complete/fTotal*100) : 0}%</div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-ring-wrap">
+        ${ring(overdue/fTotal||0, '#A32D2D', '#F7C1C1')}
+        <div class="sc-center"><span class="sc-num" style="color:#A32D2D">${overdue}</span><span class="sc-denom">of ${fTotal}</span></div>
+      </div>
+      <div class="sc-label">Overdue</div>
+      <div class="sc-trend" style="color:#A32D2D">&#9651; ${fTotal ? Math.round(overdue/fTotal*100) : 0}%</div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-ring-wrap">
+        ${ring(needsAttn/fTotal||0, '#993C1D', '#F5C4B3')}
+        <div class="sc-center"><span class="sc-num" style="color:#993C1D">${needsAttn}</span><span class="sc-denom">of ${fTotal}</span></div>
+      </div>
+      <div class="sc-label">Needs Attention</div>
+      <div class="sc-trend" style="color:#993C1D">&#9679; 14+ days</div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-gauge-wrap">
+        <svg viewBox="0 0 84 50" width="84" height="50" overflow="visible">
+          <path d="M 8 44 A 34 34 0 0 1 76 44" fill="none" stroke="#CECBF6" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 8 44 A 34 34 0 0 1 76 44" fill="none" stroke="#534AB7" stroke-width="6"
+            stroke-linecap="round" stroke-dasharray="${gaugeLen}" stroke-dashoffset="${gaugeOffset.toFixed(1)}"/>
+          <circle cx="8"  cy="44" r="3" fill="#CECBF6"/>
+          <circle cx="76" cy="44" r="3" fill="#CECBF6"/>
+        </svg>
+        <div style="position:absolute;bottom:0;left:0;right:0;text-align:center;">
+          <span style="font-size:20px;font-weight:600;color:#534AB7;font-family:'DM Mono',monospace;line-height:1">${avgPct}%</span>
+        </div>
+      </div>
+      <div class="sc-label">Avg Progress</div>
+      <div class="sc-trend" style="color:#534AB7">&#8593; team avg</div>
+    </div>
+
+    <div class="sc-card" style="align-items:flex-start;padding:12px 12px 10px;">
+      <div class="sc-label" style="align-self:center;margin-bottom:6px;">Strategy Mix</div>
+      <div class="strat-dist">${stratBarsHtml || '<span style="font-size:10px;color:var(--text3)">No strategies assigned</span>'}</div>
+      <div class="sc-trend" style="color:#888780;align-self:center;margin-top:4px;">&#9632; ${assignedCount} of ${fTotal} tagged</div>
+    </div>
   `;
 }
 
 const DELETE_PIN = '2026';
+
+function cleanDate(val) {
+  if (!val || val === 'Open') return 'Open';
+  // Strip ISO timestamp e.g. "2026-06-10T05:00:00.000Z" → "2026-06-10"
+  const s = String(val).trim();
+  const match = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : 'Open';
+}
 
 function daysSince(dateStr) {
   if (!dateStr) return 999;
@@ -638,10 +832,24 @@ function renderTable(rows) {
     <th onclick="doSort('priority')" class="${sortCol==='priority'?'sorted':''}">Priority ${sortArrow('priority')}</th>
     <th onclick="doSort('due')" class="${sortCol==='due'?'sorted':''}">Due ${sortArrow('due')}</th>
     <th onclick="doSort('status')" class="${sortCol==='status'?'sorted':''}">Status ${sortArrow('status')}</th>
+    <th onclick="doSort('strategy')" class="${sortCol==='strategy'?'sorted':''}">Strategy ${sortArrow('strategy')}</th>
     <th onclick="doSort('readiness')" class="${sortCol==='readiness'?'sorted':''}">Progress ${sortArrow('readiness')}</th>
     <th onclick="doSort('lastUpdated')" class="${sortCol==='lastUpdated'?'sorted':''}">Last Update ${sortArrow('lastUpdated')}</th>
     <th></th>
   </tr></thead>`;
+
+function strategyBadge(code) {
+  const map = {
+    DG: {label:'🚀 Demand Gen', cls:'strat-DG'},
+    BM: {label:'🤝 Brand Mom.', cls:'strat-BM'},
+    PA: {label:'⚡ Platform', cls:'strat-PA'},
+    CO: {label:'💡 Customer', cls:'strat-CO'},
+    PC: {label:'🌱 People', cls:'strat-PC'},
+  };
+  const s = map[code];
+  if (!s) return '<span class="strat-badge strat-none">—</span>';
+  return `<span class="strat-badge ${s.cls}">${s.label}</span>`;
+}
 
   const rowHtml = (a) => {
     const [bg, fg] = avatarColor(a.owner);
@@ -654,6 +862,7 @@ function renderTable(rows) {
       <td><span class="badge ${priorityColor(a.priority)}">${a.priority}</span></td>
       <td>${formatDate(a.due)}</td>
       <td><span class="badge ${statusColor(a.status)}">${a.status}</span></td>
+      <td>${strategyBadge(a.strategy)}</td>
       <td><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div><span class="progress-pct">${pct}%</span></div></td>
       <td>${formatLastUpdated(a.lastUpdated)}</td>
       <td onclick="event.stopPropagation()"><div class="row-actions">
@@ -697,6 +906,7 @@ function openModal(id) {
   document.getElementById('f-status').value = 'Not Started';
   document.getElementById('f-readiness').value = 0;
   document.getElementById('readiness-val').textContent = '0%';
+  document.getElementById('f-strategy').value = '';
   document.getElementById('modal').style.display = 'flex';
 }
 
@@ -715,7 +925,16 @@ function openEditModal(id) {
   const r = Math.min(100, Math.round(a.readiness));
   document.getElementById('f-readiness').value = r;
   document.getElementById('readiness-val').textContent = r + '%';
+  document.getElementById('f-strategy').value = a.strategy || '';
   document.getElementById('modal').style.display = 'flex';
+}
+
+function toggleStratPanel() {
+  const body = document.getElementById('strat-body');
+  const icon = document.getElementById('strat-icon');
+  const open = body.classList.toggle('open');
+  icon.classList.toggle('open', open);
+  icon.textContent = open ? '+' : '+';
 }
 
 function closeModal() { document.getElementById('modal').style.display = 'none'; }
